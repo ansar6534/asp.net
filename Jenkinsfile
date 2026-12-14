@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -23,14 +24,38 @@ pipeline {
                 }
             }
         }
+
+        stage('Publish') {
+            steps {
+                dir('MovieTicketBookingSystem') {
+                    sh '''
+                        dotnet publish -c Release -o publish
+                        mkdir -p publish/Data
+                        cp -r Data/. publish/Data/
+                        mkdir -p publish/Bookings
+                        cp -r Bookings/. publish/Bookings/
+                        if [ -f publish/Data/Shows.txt ]; then
+                            mv publish/Data/Shows.txt publish/Data/shows.txt
+                        fi
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                sh 'sudo /usr/local/bin/deploy-movieticket-app'
+            }
+        }
     }
 
     post {
         success {
-            echo 'MovieTicketBookingSystem Build Successful!'
+            echo 'MovieTicketBookingSystem Deployment Successful!'
         }
         failure {
-            echo 'Build Failed!'
+            echo 'Build or Deployment Failed!'
         }
     }
 }
+
